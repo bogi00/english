@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Duolingo-stílusú angol szótanuló</title>
+  <style>
+    :root{
+      --bg:#0f172a;
+      --card:#111827;
+      --card2:#0b1220;
+      --line:#263247;
+      --text:#e5e7eb;
+      --muted:#94a3b8;
+      --green:#22c55e;
+      --green2:#16a34a;
+      --blue:#3b82f6;
+      --blue2:#1d4ed8;
+      --red:#ef4444;
+      --yellow:#f59e0b;
+      --chip:#1f2937;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:linear-gradient(180deg,#0b1220,#0f172a);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+    .wrap{max-width:1200px;margin:0 auto;padding:18px}
+    .shell{display:grid;grid-template-columns:280px 1fr;gap:16px}
+    @media(max-width:980px){.shell{grid-template-columns:1fr}}
+    .panel{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:18px;box-shadow:0 18px 50px rgba(0,0,0,.22)}
+    .title{font-size:30px;font-weight:900;margin:0 0 6px}
+    .sub{color:var(--muted);font-size:14px;line-height:1.6}
+    .nav{display:grid;gap:10px;margin-top:18px}
+    .nav button,.btn{appearance:none;border:1px solid #334155;background:var(--card2);color:var(--text);padding:12px 14px;border-radius:16px;font-weight:800;cursor:pointer}
+    .nav button.active,.btn.primary{background:linear-gradient(180deg,var(--blue),var(--blue2));border-color:#1e40af}
+    .btn.success{background:linear-gradient(180deg,var(--green),var(--green2));border-color:#15803d}
+    .btn.warn{background:linear-gradient(180deg,#f59e0b,#d97706);border-color:#b45309}
+    .btn.danger{background:linear-gradient(180deg,#ef4444,#dc2626);border-color:#b91c1c}
+    .btn.ghost{background:transparent}
+    .btn.small{padding:8px 10px;border-radius:12px;font-size:13px}
+    .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:18px}
+    .stat{background:var(--card2);border:1px solid var(--line);border-radius:18px;padding:12px}
+    .stat .n{font-size:26px;font-weight:900}
+    .stat .l{font-size:12px;color:var(--muted)}
+    .topbar{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+    .chips{display:flex;gap:8px;flex-wrap:wrap}
+    .chip{display:inline-flex;align-items:center;gap:6px;background:var(--chip);border:1px solid #334155;padding:6px 10px;border-radius:999px;color:#cbd5e1;font-size:12px}
+    .hidden{display:none !important}
+    .sectionTitle{font-size:24px;font-weight:900;margin:0 0 8px}
+    .grid{display:grid;gap:12px}
+    .lessons{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+    .lesson{background:var(--card2);border:1px solid var(--line);border-radius:22px;padding:16px;display:grid;gap:10px}
+    .lesson.done{border-color:rgba(34,197,94,.5)}
+    .lesson .name{font-size:18px;font-weight:900}
+    .lesson .desc{font-size:13px;color:var(--muted);line-height:1.5}
+    .progress{height:12px;background:#09101d;border:1px solid #243042;border-radius:999px;overflow:hidden}
+    .progress > div{height:100%;background:linear-gradient(90deg,var(--green),#4ade80)}
+    .exercise{background:var(--card2);border:1px solid var(--line);border-radius:26px;padding:18px;min-height:420px;display:flex;flex-direction:column;justify-content:space-between}
+    .exerciseType{font-size:12px;color:#93c5fd;text-transform:uppercase;letter-spacing:.08em;font-weight:800}
+    .bigText{font-size:34px;font-weight:900;line-height:1.25;margin-top:10px}
+    .midText{font-size:18px;line-height:1.65;color:#cbd5e1;margin-top:12px}
+    .hintBox{margin-top:12px;padding:12px;border-radius:16px;background:rgba(59,130,246,.1);border:1px solid rgba(96,165,250,.35);color:#dbeafe;line-height:1.6}
+    .options{display:grid;gap:10px;margin-top:16px}
+    .option{border:1px solid #334155;background:#0a1322;border-radius:16px;padding:14px;font-weight:700;cursor:pointer;text-align:left;color:var(--text)}
+    .option.correct{border-color:rgba(34,197,94,.65);background:rgba(34,197,94,.1)}
+    .option.wrong{border-color:rgba(239,68,68,.65);background:rgba(239,68,68,.1)}
+    input[type="text"]{width:100%;padding:14px;border-radius:16px;border:1px solid #334155;background:#09111d;color:var(--text);font-size:16px;margin-top:14px}
+    .feedback{margin-top:12px;font-size:15px;line-height:1.6}
+    .exerciseFooter{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin-top:18px;padding-top:14px;border-top:1px dashed #334155}
+    .flashStage{perspective:1200px;min-height:340px;margin-top:14px}
+    .flashCard{position:relative;min-height:340px;transform-style:preserve-3d;transition:transform .7s ease;cursor:pointer}
+    .flashCard.flipped{transform:rotateY(180deg)}
+    .face{position:absolute;inset:0;backface-visibility:hidden;border-radius:24px;border:1px solid var(--line);padding:24px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;background:linear-gradient(180deg,#111827,#0b1220)}
+    .back{transform:rotateY(180deg);background:linear-gradient(180deg,#10214a,#0f1a35)}
+    .flashLabel{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:#93c5fd;font-weight:800}
+    .flashFront{font-size:28px;font-weight:900;line-height:1.3;margin-top:10px;max-width:760px}
+    .flashBack{font-size:36px;font-weight:900;line-height:1.2;margin-top:10px}
+    .flashSub{margin-top:12px;color:#bfdbfe;line-height:1.6;max-width:760px}
+    .list{display:grid;gap:10px}
+    .wordRow{padding:12px 0;border-bottom:1px dashed #334155}
+    .wordRow .en{font-size:18px;font-weight:900}
+    .wordRow .hu{margin-top:4px;color:#cbd5e1}
+    .wordRow .ex{margin-top:4px;color:var(--muted);font-size:14px;line-height:1.55}
+    .small{font-size:13px;color:var(--muted)}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="shell">
+    <aside class="panel">
+      <div class="title">English Path</div>
+      <div class="sub">Duolingo-szerű tanulóprogram. Kezdő szintről indul: először magyarul érted meg a szót és a definíciót, utána fokozatosan angolul is megtanulod.</div>
+      <div class="nav">
+        <button id="navPath" class="active">Tanulási útvonal</button>
+        <button id="navLesson">Aktuális lecke</button>
+        <button id="navCards">Kártyák</button>
+        <button id="navReview">Ismétlés</button>
+        <button id="navWords">Teljes szólista</button>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="n" id="xpStat">0</div><div class="l">XP</div></div>
+        <div class="stat"><div class="n" id="heartStat">5</div><div class="l">Élet</div></div>
+        <div class="stat"><div class="n" id="learnedStat">0</div><div class="l">Megtanult szó</div></div>
+        <div class="stat"><div class="n" id="reviewStat">0</div><div class="l">Ismétlendő</div></div>
+      </div>
+      <div class="chips" style="margin-top:16px">
+        <div class="chip">🎯 szó + jelentés</div>
+        <div class="chip">📘 angol magyarázat</div>
+        <div class="chip">🔁 ismétlés</div>
+        <div class="chip">🔊 felolvasás</div>
+      </div>
+    </aside>
+
+    <main>
+      <section id="pathView" class="panel">
+        <div class="topbar">
+          <div>
+            <div class="sectionTitle">Tanulási útvonal</div>
+            <div class="sub">Haladj leckéről leckére. Minden lecke 8 szóval dolgozik, és megtanítja a szó <strong>angol alakját</strong>, a <strong>magyar jelentését</strong> és az <strong>angol definícióját</strong> is.</div>
+          </div>
+          <div class="chips">
+            <div class="chip" id="pathSummary">0 / 0 lecke kész</div>
+          </div>
+        </div>
+        <div id="lessonsGrid" class="grid lessons"></div>
+      </section>
+
+      <section id="lessonView" class="panel hidden">
+        <div class="topbar">
+          <div>
+            <div class="sectionTitle" id="lessonTitle">Lecke</div>
+            <div class="sub" id="lessonSubtitle">Tanuld meg a szót és a definícióját.</div>
+          </div>
+          <div class="chips">
+            <div class="chip">❤️ <span id="heartsNow">5</span></div>
+            <div class="chip">⭐ <span id="xpNow">0</span> XP</div>
+            <div class="chip"><span id="exerciseNow">0</span> / <span id="exerciseTotal">0</span></div>
+          </div>
+        </div>
+        <div class="progress"><div id="lessonBar" style="width:0%"></div></div>
+        <div id="exerciseBox" class="exercise" style="margin-top:14px"></div>
+      </section>
+
+      <section id="cardsView" class="panel hidden">
+        <div class="topbar">
+          <div>
+            <div class="sectionTitle">Kártyák</div>
+            <div class="sub">A gyors memorizáláshoz. Kattints a kártyára vagy használd a gombokat.</div>
+          </div>
+          <div class="chips"><div class="chip" id="cardsCounter">0 / 0</div></div>
+        </div>
+        <div class="row">
+          <button class="btn" id="cardsPrev">← Előző</button>
+          <button class="btn primary" id="cardsFlip">Megfordítás</button>
+          <button class="btn" id="cardsNext">Következő →</button>
+          <button class="btn ghost" id="cardsRandom">Random 20</button>
+          <button class="btn ghost" id="cardsReview">Csak ismétlendők</button>
+        </div>
+        <div class="flashStage">
+          <div id="flashCard" class="flashCard">
+            <div class="face front">
+              <div class="flashLabel">Magyar jelentés + magyar magyarázat</div>
+              <div class="flashFront" id="flashFront"></div>
+              <div class="flashSub" id="flashFrontSub"></div>
+            </div>
+            <div class="face back">
+              <div class="flashLabel">Angol szó + angol magyarázat</div>
+              <div class="flashBack" id="flashBack"></div>
+              <div class="flashSub" id="flashBackSub"></div>
+            </div>
+          </div>
+        </div>
+        <div class="exerciseFooter">
+          <div class="small">Tipp: előbb próbáld meg fejben felidézni az angol szót, és csak utána fordítsd meg.</div>
+          <div class="row">
+            <button class="btn warn" id="cardsHard">Nem megy</button>
+            <button class="btn success" id="cardsGood">Megtanultam</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="reviewView" class="panel hidden">
+        <div class="sectionTitle">Ismétlés</div>
+        <div class="sub">Ezek azok a szavak, amelyeket még vissza kell venni. Innen egy gombbal indíthatsz külön ismétlő leckét.</div>
+        <div class="row" style="margin-top:12px">
+          <button class="btn primary" id="startReviewLesson">Ismétlő lecke indítása</button>
+          <button class="btn ghost" id="clearReview">Ismétlési lista törlése</button>
+        </div>
+        <div id="reviewList" class="list" style="margin-top:14px"></div>
+      </section>
+
+      <section id="wordsView" class="panel hidden">
+        <div class="topbar">
+          <div>
+            <div class="sectionTitle">Teljes szólista</div>
+            <div class="sub">Kereshető lista az összes szóval. A szó mellett ott az angol definíció és a magyar magyarázat is.</div>
+          </div>
+        </div>
+        <input id="searchInput" type="text" placeholder="Keresés angol szó, magyar jelentés vagy definíció alapján" style="width:100%;padding:14px;border-radius:16px;border:1px solid #334155;background:#09111d;color:var(--text);font-size:16px" />
+        <div id="wordsList" class="list" style="margin-top:14px"></div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script>
+const WORD_BANK = [
+  { id:'w001', topic:'Economics', en:'business cycle', hu:'üzleti ciklus', enDef:'The natural rise and fall of economic activity over time, consisting of periods of expansion, peak, contraction, trough, and recovery.', huDef:'A gazdasági tevékenység természetes emelkedése és csökkenése az időben, bővüléssel, csúcsponttal, visszaeséssel, mélyponttal és fellendüléssel.' },
+  { id:'w002', topic:'Economics', en:'peak', hu:'csúcspont', enDef:'The highest point of economic activity in the business cycle, just before growth slows down.', huDef:'Az üzleti ciklus legmagasabb pontja, közvetlenül a növekedés lassulása előtt.' },
+  { id:'w003', topic:'Economics', en:'housing bubble', hu:'ingatlanpiaci buborék', enDef:'A situation where house prices rise rapidly to unsustainable levels, often followed by a sharp fall.', huDef:'Olyan helyzet, amikor a lakásárak túl gyorsan és túl magasra emelkednek, majd gyakran visszaesnek.' },
+  { id:'w004', topic:'Banking', en:'central bank', hu:'központi bank', enDef:'The main financial institution of a country that manages monetary policy, issues currency, and controls interest rates.', huDef:'Egy ország fő pénzügyi intézménye, amely a monetáris politikát irányítja, pénzt bocsát ki és kamatokat szabályoz.' },
+  { id:'w005', topic:'Economics', en:'gross national income', hu:'bruttó nemzeti jövedelem', enDef:'The total income earned by a country’s residents and businesses, including income from abroad, during a specific period.', huDef:'A lakosok és hazai vállalkozások teljes jövedelme egy adott időszakban, a külföldi jövedelmekkel együtt.' },
+  { id:'w006', topic:'Economics', en:'GDP per capita', hu:'egy főre jutó GDP', enDef:'The gross domestic product of a country divided by its total population, used as an indicator of the average economic output per person.', huDef:'Az ország GDP-je elosztva a népességgel; az átlagos egy főre jutó teljesítmény mutatója.' },
+  { id:'w007', topic:'Economics', en:'economic performance', hu:'gazdasági teljesítmény', enDef:'How well an economy is doing, usually measured by indicators such as GDP, unemployment, inflation, and productivity.', huDef:'Annak mértéke, hogy mennyire működik jól a gazdaság.' },
+  { id:'w008', topic:'Finance', en:'pension fund', hu:'nyugdíjalap', enDef:'A fund that collects and invests money contributed by employees and employers to provide retirement income.', huDef:'Nyugdíjcélú befizetéseket gyűjtő és befektető alap.' },
+  { id:'w009', topic:'Finance', en:'initial public offering', hu:'nyilvános részvénykibocsátás', enDef:'The first sale of a company’s shares to the public, allowing it to be traded on a stock exchange.', huDef:'Amikor egy cég először kínál részvényeket a nyilvánosságnak.' },
+  { id:'w010', topic:'Banking', en:'ATM', hu:'bankautomata', enDef:'A machine that allows bank customers to withdraw cash, check balances, or deposit money without visiting one of the bank’s branches.', huDef:'Olyan automata, amelyből pénzt lehet felvenni vagy egyenleget ellenőrizni.' },
+  { id:'w011', topic:'Finance', en:'asset', hu:'eszköz / vagyon', enDef:'Anything of value that a person, company, or country owns, such as money, property, investments, or equipment.', huDef:'Minden, aminek értéke van és tulajdonként birtokolható.' },
+  { id:'w012', topic:'Banking', en:'net interest margin', hu:'nettó kamatmarzs', enDef:'A measure of a bank’s profitability, calculated as the difference between the interest earned on loans and the interest paid on deposits.', huDef:'A bank kamatbevétele és kamatkiadása közötti különbség.' },
+  { id:'w013', topic:'Finance', en:'capital raising', hu:'tőkebevonás', enDef:'The process by which businesses or governments secure funds from investors, often through issuing securities.', huDef:'Pénzszerzés befektetőktől, például részvények vagy kötvények kibocsátásával.' },
+  { id:'w014', topic:'Banking', en:'checking account', hu:'folyószámla (US)', enDef:'The US term for a current account; a bank account used for frequent, daily transactions, such as deposits, withdrawals, and payments.', huDef:'Az amerikai elnevezés a napi használatú bankszámlára.' },
+  { id:'w015', topic:'Banking', en:'merchant bank', hu:'vállalati pénzügyekre szakosodott bank', enDef:'A bank that specialises in corporate finance, such as raising capital, managing mergers and acquisitions, and advising on complex financial transactions.', huDef:'Olyan bank, amely céges ügyletekre, felvásárlásokra és tőkebevonásra szakosodik.' },
+  { id:'w016', topic:'Finance', en:'borrower', hu:'hitelfelvevő / adós', enDef:'A person or organisation that takes money from a bank with the agreement to pay it back, usually with interest.', huDef:'Az a személy vagy szervezet, aki pénzt vesz fel és vissza kell fizetnie.' },
+  { id:'w017', topic:'Finance', en:'equity financing', hu:'sajáttőke-finanszírozás', enDef:'A way of raising capital by selling a company’s shares to investors in exchange for ownership.', huDef:'Pénz bevonása tulajdonrész eladásával.' },
+  { id:'w018', topic:'Finance', en:'bond', hu:'kötvény', enDef:'A fixed-income financial instrument in which an investor lends money to a company or government for a defined period, in exchange for regular interest payments and repayment of the principal at maturity.', huDef:'Olyan pénzügyi eszköz, ahol a befektető pénzt ad kölcsön, és ezért kamatot kap.' },
+  { id:'w019', topic:'Finance', en:'stock exchange', hu:'értéktőzsde', enDef:'A regulated marketplace where securities such as stocks and bonds are officially traded.', huDef:'Szabályozott piac, ahol részvényekkel és más értékpapírokkal kereskednek.' },
+  { id:'w020', topic:'Finance', en:'ordinary share', hu:'törzsrészvény', enDef:'A type of share that represents direct ownership in a company, giving shareholders voting rights and the possibility of dividends.', huDef:'Tulajdonrészt ad egy cégben, és gyakran szavazati jog is jár vele.' },
+  { id:'w021', topic:'Business', en:'limited liability company', hu:'korlátolt felelősségű társaság', enDef:'A legal business structure that protects owners from personal financial risk, limiting their liability to their investment.', huDef:'Olyan cégforma, ahol a tulajdonos felelőssége korlátozott.' },
+  { id:'w022', topic:'Business', en:'sole proprietorship', hu:'egyéni vállalkozás', enDef:'A business owned and run by a single individual, who has full control and bears unlimited personal liability.', huDef:'Egyetlen személy tulajdonában és irányítása alatt álló vállalkozás.' },
+  { id:'w023', topic:'Business', en:'joint venture', hu:'közös vállalkozás', enDef:'A business arrangement in which two or more parties agree to pool resources for a specific project or activity, sharing profits, risks, and control.', huDef:'Két vagy több fél közös projektje, közös kockázattal és nyereséggel.' },
+  { id:'w024', topic:'Globalization', en:'trade liberalisation', hu:'kereskedelmi liberalizáció', enDef:'The process of reducing or removing barriers to international trade, such as tariffs, quotas, and restrictions, to allow goods and services to move more freely across borders.', huDef:'A nemzetközi kereskedelmi korlátok csökkentése vagy megszüntetése.' },
+  { id:'w025', topic:'Globalization', en:'tariff', hu:'vám', enDef:'A tax imposed on imported goods and services.', huDef:'Az importtermékekre kivetett adó.' },
+  { id:'w026', topic:'Globalization', en:'WTO', hu:'Világkereskedelmi Szervezet', enDef:'An international organisation established in 1995 that regulates global trade, resolves disputes, and promotes free trade among nations.', huDef:'Nemzetközi szervezet, amely a globális kereskedelmet szabályozza.' },
+  { id:'w027', topic:'Globalization', en:'global supply chain', hu:'globális ellátási lánc', enDef:'The worldwide system through which goods and services are produced, transported, and delivered, often involving multiple countries and stages of production.', huDef:'Az a nemzetközi rendszer, amelyen keresztül a termékek készülnek és eljutnak a vevőhöz.' },
+  { id:'w028', topic:'Culture', en:'power distance', hu:'hatalmi távolság', enDef:'The degree to which less powerful members of organisations and institutions accept and expect unequal distribution of power.', huDef:'Azt mutatja meg, mennyire fogadják el az emberek a hatalmi különbségeket.' },
+  { id:'w029', topic:'Culture', en:'uncertainty avoidance', hu:'bizonytalanságkerülés', enDef:'A cultural dimension that measures how comfortable people are with ambiguity and risk, reflecting the extent to which societies rely on rules, planning, and structure to reduce uncertainty.', huDef:'Azt mutatja meg, mennyire kényelmetlen a társadalomnak a bizonytalanság és a kétértelműség.' },
+  { id:'w030', topic:'Communication', en:'active listening', hu:'aktív figyelem', enDef:'A communication skill that involves fully concentrating on, understanding, and responding to both verbal and non-verbal messages from a speaker.', huDef:'Teljes odafigyelés a beszélőre, és tudatos reagálás arra, amit mond.' },
+  { id:'w031', topic:'Negotiation', en:'concession', hu:'engedmény', enDef:'Something given up or compromised in order to reach an agreement.', huDef:'Valami, amiről lemond az egyik fél a megállapodás érdekében.' },
+  { id:'w032', topic:'Negotiation', en:'persuasion', hu:'meggyőzés', enDef:'The act of convincing someone to do or believe something through reasoning, argument, or appeal.', huDef:'Mások befolyásolása érvekkel vagy ráhatással.' },
+  { id:'w033', topic:'Environment', en:'deforestation', hu:'erdőirtás', enDef:'The cutting down or clearing of forests, often on a large scale, usually for farming, logging, or urban development.', huDef:'Az erdők nagy területen történő kivágása vagy felszámolása.' },
+  { id:'w034', topic:'Environment', en:'resource depletion', hu:'erőforrás-kimerülés', enDef:'The gradual using up or exhaustion of natural resources such as minerals, fossil fuels, or water, due to overconsumption or exploitation.', huDef:'A természeti erőforrások fokozatos felélése.' },
+  { id:'w035', topic:'Economics', en:'real GDP', hu:'reál GDP', enDef:'The total market value of all goods and services produced in a country, adjusted for inflation to reflect actual growth in output.', huDef:'A GDP inflációval korrigált változata, amely a tényleges növekedést mutatja.' }
+];
+
+const STATE_KEYS = {
+  xp: 'duo_like_xp_v1',
+  learned: 'duo_like_learned_v1',
+  review: 'duo_like_review_v1',
+  lessonDone: 'duo_like_lessons_v1'
+};
+
+const TOPIC_ORDER = ['Economics','Banking','Finance','Business','Globalization','Culture','Communication','Negotiation','Environment'];
+
+function groupWords(){
+  const grouped = {};
+  WORD_BANK.forEach(w => {
+    if(!grouped[w.topic]) grouped[w.topic] = [];
+    grouped[w.topic].push(w);
+  });
+  return grouped;
+}
+
+function buildLessons(){
+  const grouped = groupWords();
+  const lessons = [];
+  TOPIC_ORDER.forEach(topic => {
+    const arr = grouped[topic] || [];
+    for(let i=0;i<arr.length;i+=8){
+      const chunk = arr.slice(i,i+8);
+      if(chunk.length){
+        lessons.push({
+          id: `${topic.toLowerCase()}-${Math.floor(i/8)+1}`,
+          topic,
+          title: `${topic} ${Math.floor(i/8)+1}`,
+          description: `${chunk.length} szó ebben a leckében`,
+          words: chunk
+        });
+      }
+    }
+  });
+  return lessons;
+}
+
+const LESSONS = buildLessons();
+
+function loadSet(key){
+  try{return new Set(JSON.parse(localStorage.getItem(key) || '[]'));}catch(e){return new Set();}
+}
+function saveSet(key, set){ localStorage.setItem(key, JSON.stringify([...set])); }
+function loadNum(key){ return Number(localStorage.getItem(key) || '0'); }
+function saveNum(key, value){ localStorage.setItem(key, String(value)); }
+function normalize(s){ return String(s || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' '); }
+function shuffle(arr){ return arr.map(v=>[Math.random(),v]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]); }
+function sample(arr,n){ return shuffle(arr).slice(0,n); }
+function levenshtein(a,b){ const m=a.length,n=b.length,dp=Array.from({length:m+1},()=>Array(n+1).fill(0)); for(let i=0;i<=m;i++)dp[i][0]=i; for(let j=0;j<=n;j++)dp[0][j]=j; for(let i=1;i<=m;i++){ for(let j=1;j<=n;j++){ const c=a[i-1]===b[j-1]?0:1; dp[i][j]=Math.min(dp[i-1][j]+1,dp[i][j-1]+1,dp[i-1][j-1]+c);} } return dp[m][n]; }
+function acceptable(input,answers){ const vals = Array.isArray(answers) ? answers : [answers]; const u = normalize(input); return vals.some(v => { const t = normalize(v); return u === t || levenshtein(u,t) <= 1; }); }
+function speak(text){ try{ const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = 0.9; speechSynthesis.cancel(); speechSynthesis.speak(u);}catch(e){} }
+
+const app = {
+  currentLesson: null,
+  exercises: [],
+  exerciseIndex: 0,
+  hearts: 5,
+  flashDeck: [...WORD_BANK],
+  flashIndex: 0,
+  flashFlipped: false
+};
+
+function updateSidebar(){
+  const learned = loadSet(STATE_KEYS.learned);
+  const review = loadSet(STATE_KEYS.review);
+  document.getElementById('xpStat').textContent = loadNum(STATE_KEYS.xp);
+  document.getElementById('heartStat').textContent = app.hearts;
+  document.getElementById('learnedStat').textContent = learned.size;
+  document.getElementById('reviewStat').textContent = review.size;
+}
+
+function setView(name){
+  ['path','lesson','cards','review','words'].forEach(v => {
+    document.getElementById(v + 'View').classList.toggle('hidden', v !== name);
+  });
+  document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+  const map = { path:'navPath', lesson:'navLesson', cards:'navCards', review:'navReview', words:'navWords' };
+  document.getElementById(map[name]).classList.add('active');
+  if(name === 'path') renderPath();
+  if(name === 'review') renderReview();
+  if(name === 'words') renderWords();
+  if(name === 'cards') renderFlash();
+}
+
+function renderPath(){
+  const done = loadSet(STATE_KEYS.lessonDone);
+  document.getElementById('pathSummary').textContent = `${done.size} / ${LESSONS.length} lecke kész`;
+  const box = document.getElementById('lessonsGrid');
+  box.innerHTML = '';
+  LESSONS.forEach(lesson => {
+    const learned = loadSet(STATE_KEYS.learned);
+    const learnedCount = lesson.words.filter(w => learned.has(w.id)).length;
+    const pct = Math.round((learnedCount / lesson.words.length) * 100);
+    const div = document.createElement('div');
+    div.className = 'lesson' + (done.has(lesson.id) ? ' done' : '');
+    div.innerHTML = `
+      <div class="chips"><span class="chip">${lesson.topic}</span><span class="chip">${lesson.words.length} szó</span></div>
+      <div class="name">${lesson.title}</div>
+      <div class="desc">${lesson.description}</div>
+      <div class="progress"><div style="width:${pct}%"></div></div>
+      <div class="small">${learnedCount} / ${lesson.words.length} szó biztos</div>
+      <button class="btn primary">Lecke indítása</button>
+    `;
+    div.querySelector('button').onclick = () => startLesson(lesson);
+    box.appendChild(div);
+  });
+}
+
+function makeExercises(words){
+  const ex = [];
+  words.forEach(word => {
+    ex.push({ type:'intro', word });
+    const otherWords = WORD_BANK.filter(w => w.id !== word.id);
+    const opts1 = shuffle([word.en, ...sample(otherWords.map(w => w.en), 3)]);
+    ex.push({ type:'mcq_hu_to_en', word, prompt: word.hu, subtitle: word.huDef, options: opts1 });
+    const opts2 = shuffle([word.enDef, ...sample(otherWords.map(w => w.enDef), 3)]);
+    ex.push({ type:'mcq_en_def', word, prompt: word.en, subtitle: 'Choose the correct English definition.', options: opts2 });
+    ex.push({ type:'type_word', word, prompt: word.hu, subtitle: word.huDef });
+  });
+  return ex;
+}
+
+function startLesson(lesson){
+  app.currentLesson = lesson;
+  app.exercises = makeExercises(lesson.words);
+  app.exerciseIndex = 0;
+  app.hearts = 5;
+  updateSidebar();
+  setView('lesson');
+  renderExercise();
+}
+
+function startReviewLesson(){
+  const review = loadSet(STATE_KEYS.review);
+  const words = WORD_BANK.filter(w => review.has(w.id));
+  if(!words.length){ alert('Nincs ismétlendő szó.'); return; }
+  startLesson({ id:'review-special', title:'Ismétlő lecke', topic:'Review', description:'Csak az ismétlendő szavak', words: words.slice(0,8) });
+}
+
+function markLearned(id){ const s = loadSet(STATE_KEYS.learned); const r = loadSet(STATE_KEYS.review); s.add(id); r.delete(id); saveSet(STATE_KEYS.learned, s); saveSet(STATE_KEYS.review, r); }
+function markReview(id){ const s = loadSet(STATE_KEYS.learned); const r = loadSet(STATE_KEYS.review); r.add(id); s.delete(id); saveSet(STATE_KEYS.learned, s); saveSet(STATE_KEYS.review, r); }
+function addXP(n){ saveNum(STATE_KEYS.xp, loadNum(STATE_KEYS.xp) + n); }
+
+function finishLesson(){
+  if(app.currentLesson && app.currentLesson.id !== 'review-special'){
+    const done = loadSet(STATE_KEYS.lessonDone); done.add(app.currentLesson.id); saveSet(STATE_KEYS.lessonDone, done);
+  }
+  const box = document.getElementById('exerciseBox');
+  box.innerHTML = `
+    <div>
+      <div class="exerciseType">Lecke kész</div>
+      <div class="bigText">Ügyes voltál! 🎉</div>
+      <div class="midText">A lecke véget ért. Most menj át a kártyákhoz vagy az ismétléshez, hogy rögzüljön az anyag.</div>
+    </div>
+    <div class="exerciseFooter">
+      <div class="small">Sokkal jobb eredményt ad, ha ugyanazokat a szavakat ma még egyszer átnézed.</div>
+      <div class="row">
+        <button class="btn primary" id="goPathBtn">Vissza az útvonalhoz</button>
+        <button class="btn" id="goCardsBtn">Kártyák</button>
+      </div>
+    </div>
+  `;
+  document.getElementById('goPathBtn').onclick = () => setView('path');
+  document.getElementById('goCardsBtn').onclick = () => setView('cards');
+  updateSidebar();
+}
+
+function renderExercise(){
+  const total = app.exercises.length;
+  document.getElementById('exerciseNow').textContent = Math.min(app.exerciseIndex + 1, total);
+  document.getElementById('exerciseTotal').textContent = total;
+  document.getElementById('heartsNow').textContent = app.hearts;
+  document.getElementById('xpNow').textContent = loadNum(STATE_KEYS.xp);
+  document.getElementById('lessonTitle').textContent = app.currentLesson ? app.currentLesson.title : 'Lecke';
+  document.getElementById('lessonSubtitle').textContent = app.currentLesson ? app.currentLesson.description : '';
+  document.getElementById('lessonBar').style.width = `${Math.round((app.exerciseIndex / total) * 100)}%`;
+
+  if(app.exerciseIndex >= total){ finishLesson(); return; }
+  const ex = app.exercises[app.exerciseIndex];
+  const box = document.getElementById('exerciseBox');
+
+  if(ex.type === 'intro'){
+    box.innerHTML = `
+      <div>
+        <div class="exerciseType">Új szó</div>
+        <div class="bigText">${ex.word.en}</div>
+        <div class="hintBox"><strong>Magyar jelentés:</strong> ${ex.word.hu}</div>
+        <div class="midText"><strong>English definition:</strong> ${ex.word.enDef}</div>
+        <div class="hintBox"><strong>Magyar magyarázat:</strong> ${ex.word.huDef}</div>
+      </div>
+      <div class="exerciseFooter">
+        <div class="row">
+          <button class="btn" id="speakWordBtn">🔊 Felolvasás</button>
+        </div>
+        <button class="btn primary" id="nextIntroBtn">Megértettem</button>
+      </div>
+    `;
+    document.getElementById('speakWordBtn').onclick = () => speak(`${ex.word.en}. ${ex.word.enDef}`);
+    document.getElementById('nextIntroBtn').onclick = () => { addXP(2); app.exerciseIndex++; updateSidebar(); renderExercise(); };
+    return;
+  }
+
+  if(ex.type === 'mcq_hu_to_en'){
+    box.innerHTML = `
+      <div>
+        <div class="exerciseType">Válaszd ki az angol szót</div>
+        <div class="bigText">${ex.prompt}</div>
+        <div class="hintBox">${ex.subtitle}</div>
+        <div class="options" id="opts"></div>
+      </div>
+      <div class="exerciseFooter"><div class="small">Előbb a magyar jelentést és magyarázatot értsd meg, utána válaszd ki az angol szót.</div></div>
+    `;
+    const opts = document.getElementById('opts');
+    ex.options.forEach(opt => {
+      const b = document.createElement('button');
+      b.className = 'option';
+      b.textContent = opt;
+      b.onclick = () => handleMcqAnswer(b, opt === ex.word.en, ex.word.id);
+      opts.appendChild(b);
+    });
+    return;
+  }
+
+  if(ex.type === 'mcq_en_def'){
+    box.innerHTML = `
+      <div>
+        <div class="exerciseType">Találd meg a helyes angol definíciót</div>
+        <div class="bigText">${ex.prompt}</div>
+        <div class="hintBox"><strong>Magyar jelentés:</strong> ${ex.word.hu}</div>
+        <div class="options" id="opts"></div>
+      </div>
+      <div class="exerciseFooter"><div class="small">Itt az a cél, hogy az angol szóhoz az angol magyarázatot is hozzákösd.</div></div>
+    `;
+    const opts = document.getElementById('opts');
+    ex.options.forEach(opt => {
+      const b = document.createElement('button');
+      b.className = 'option';
+      b.textContent = opt;
+      b.onclick = () => handleMcqAnswer(b, opt === ex.word.enDef, ex.word.id);
+      opts.appendChild(b);
+    });
+    return;
+  }
+
+  if(ex.type === 'type_word'){
+    box.innerHTML = `
+      <div>
+        <div class="exerciseType">Írd be az angol szót</div>
+        <div class="bigText">${ex.prompt}</div>
+        <div class="hintBox">${ex.subtitle}</div>
+        <input id="typeInput" type="text" placeholder="Írd be az angol szót vagy kifejezést" />
+        <div class="feedback" id="typeFeedback"></div>
+      </div>
+      <div class="exerciseFooter">
+        <div class="row">
+          <button class="btn ghost" id="hintTypeBtn">Súgó</button>
+          <button class="btn ghost" id="solutionTypeBtn">Megoldás</button>
+        </div>
+        <button class="btn primary" id="checkTypeBtn">Ellenőrzés</button>
+      </div>
+    `;
+    document.getElementById('hintTypeBtn').onclick = () => {
+      document.getElementById('typeFeedback').innerHTML = `Súgó: <strong>${ex.word.en.charAt(0).toUpperCase()}</strong> betűvel kezdődik.`;
+    };
+    document.getElementById('solutionTypeBtn').onclick = () => {
+      markReview(ex.word.id);
+      document.getElementById('typeFeedback').innerHTML = `Megoldás: <strong>${ex.word.en}</strong>`;
+    };
+    const check = () => {
+      const v = document.getElementById('typeInput').value;
+      if(acceptable(v, ex.word.en)){
+        markLearned(ex.word.id);
+        addXP(10);
+        document.getElementById('typeFeedback').innerHTML = `✅ Helyes! <strong>${ex.word.en}</strong>`;
+        setTimeout(() => { app.exerciseIndex++; updateSidebar(); renderExercise(); }, 500);
+      } else {
+        markReview(ex.word.id);
+        app.hearts = Math.max(0, app.hearts - 1);
+        updateSidebar();
+        document.getElementById('heartsNow').textContent = app.hearts;
+        document.getElementById('typeFeedback').innerHTML = `❌ Nem jó. Helyes: <strong>${ex.word.en}</strong>`;
+        if(app.hearts === 0){
+          setTimeout(() => { alert('Elfogytak az életek. A lecke újraindul 5 élettel.'); app.hearts = 5; renderExercise(); updateSidebar(); }, 700);
+        }
+      }
+    };
+    document.getElementById('checkTypeBtn').onclick = check;
+    document.getElementById('typeInput').addEventListener('keydown', e => { if(e.key === 'Enter') check(); });
+  }
+}
+
+function handleMcqAnswer(button, isCorrect, wordId){
+  const buttons = [...button.parentElement.querySelectorAll('.option')];
+  buttons.forEach(b => b.disabled = true);
+  if(isCorrect){
+    button.classList.add('correct');
+    markLearned(wordId);
+    addXP(6);
+    setTimeout(() => { app.exerciseIndex++; updateSidebar(); renderExercise(); }, 450);
+  } else {
+    button.classList.add('wrong');
+    markReview(wordId);
+    app.hearts = Math.max(0, app.hearts - 1);
+    updateSidebar();
+    if(app.hearts === 0){
+      setTimeout(() => { alert('Elfogytak az életek. A lecke újraindul 5 élettel.'); app.hearts = 5; renderExercise(); updateSidebar(); }, 700);
+    }
+  }
+}
+
+function renderFlash(){
+  if(!app.flashDeck.length){
+    document.getElementById('flashFront').textContent = 'Nincs szó';
+    document.getElementById('flashFrontSub').textContent = '';
+    document.getElementById('flashBack').textContent = '—';
+    document.getElementById('flashBackSub').textContent = '';
+    document.getElementById('cardsCounter').textContent = '0 / 0';
+    return;
+  }
+  app.flashIndex = Math.max(0, Math.min(app.flashIndex, app.flashDeck.length - 1));
+  app.flashFlipped = false;
+  document.getElementById('flashCard').classList.remove('flipped');
+  const w = app.flashDeck[app.flashIndex];
+  document.getElementById('flashFront').textContent = w.hu;
+  document.getElementById('flashFrontSub').textContent = w.huDef;
+  document.getElementById('flashBack').textContent = w.en;
+  document.getElementById('flashBackSub').textContent = w.enDef;
+  document.getElementById('cardsCounter').textContent = `${app.flashIndex + 1} / ${app.flashDeck.length}`;
+}
+
+function renderReview(){
+  const review = loadSet(STATE_KEYS.review);
+  const list = WORD_BANK.filter(w => review.has(w.id));
+  const box = document.getElementById('reviewList');
+  box.innerHTML = '';
+  if(!list.length){
+    box.innerHTML = '<div class="small">Jelenleg nincs ismétlendő szó.</div>';
+    return;
+  }
+  list.forEach(w => {
+    const div = document.createElement('div');
+    div.className = 'wordRow';
+    div.innerHTML = `<div class="en">${w.en}</div><div class="hu">${w.hu}</div><div class="ex">${w.enDef}<br>${w.huDef}</div>`;
+    box.appendChild(div);
+  });
+}
+
+function renderWords(){
+  const q = normalize(document.getElementById('searchInput').value);
+  const learned = loadSet(STATE_KEYS.learned);
+  const items = WORD_BANK.filter(w => !q || normalize(w.en).includes(q) || normalize(w.hu).includes(q) || normalize(w.enDef).includes(q) || normalize(w.huDef).includes(q));
+  const box = document.getElementById('wordsList');
+  box.innerHTML = '';
+  items.forEach(w => {
+    const div = document.createElement('div');
+    div.className = 'wordRow';
+    div.innerHTML = `<div class="en">${w.en} ${learned.has(w.id) ? '<span class="chip">megtanult</span>' : ''}</div><div class="hu">${w.hu}</div><div class="ex"><strong>EN:</strong> ${w.enDef}<br><strong>HU:</strong> ${w.huDef}</div>`;
+    box.appendChild(div);
+  });
+}
+
+function init(){
+  updateSidebar();
+  renderPath();
+  setView('path');
+
+  document.getElementById('navPath').onclick = () => setView('path');
+  document.getElementById('navLesson').onclick = () => setView('lesson');
+  document.getElementById('navCards').onclick = () => setView('cards');
+  document.getElementById('navReview').onclick = () => setView('review');
+  document.getElementById('navWords').onclick = () => setView('words');
+
+  document.getElementById('cardsPrev').onclick = () => { if(!app.flashDeck.length) return; app.flashIndex = (app.flashIndex - 1 + app.flashDeck.length) % app.flashDeck.length; renderFlash(); };
+  document.getElementById('cardsNext').onclick = () => { if(!app.flashDeck.length) return; app.flashIndex = (app.flashIndex + 1) % app.flashDeck.length; renderFlash(); };
+  document.getElementById('cardsFlip').onclick = () => { app.flashFlipped = !app.flashFlipped; document.getElementById('flashCard').classList.toggle('flipped', app.flashFlipped); };
+  document.getElementById('flashCard').onclick = () => { app.flashFlipped = !app.flashFlipped; document.getElementById('flashCard').classList.toggle('flipped', app.flashFlipped); };
+  document.getElementById('cardsRandom').onclick = () => { app.flashDeck = sample(WORD_BANK, Math.min(20, WORD_BANK.length)); app.flashIndex = 0; renderFlash(); };
+  document.getElementById('cardsReview').onclick = () => { const review = loadSet(STATE_KEYS.review); app.flashDeck = WORD_BANK.filter(w => review.has(w.id)); app.flashIndex = 0; renderFlash(); };
+  document.getElementById('cardsHard').onclick = () => { if(!app.flashDeck.length) return; markReview(app.flashDeck[app.flashIndex].id); app.flashIndex = (app.flashIndex + 1) % app.flashDeck.length; updateSidebar(); renderFlash(); };
+  document.getElementById('cardsGood').onclick = () => { if(!app.flashDeck.length) return; markLearned(app.flashDeck[app.flashIndex].id); addXP(3); app.flashIndex = (app.flashIndex + 1) % app.flashDeck.length; updateSidebar(); renderFlash(); };
+
+  document.getElementById('startReviewLesson').onclick = startReviewLesson;
+  document.getElementById('clearReview').onclick = () => { saveSet(STATE_KEYS.review, new Set()); renderReview(); updateSidebar(); };
+  document.getElementById('searchInput').addEventListener('input', renderWords);
+}
+
+init();
+</script>
+</body>
+</html>
